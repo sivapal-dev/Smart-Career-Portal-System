@@ -99,7 +99,9 @@
         action: 'updateCandidate',
         id: id,
         patch: patch,
-        send_email: sendEmail
+        send_email: sendEmail,
+        sender_name: localStorage.getItem('hp_name') || 'Nancy',
+        sender_email: localStorage.getItem('hp_notify_email') || localStorage.getItem('hp_email') || 'kangaisiva15@gmail.com'
       })
     })
     .then(res => res.json())
@@ -129,7 +131,9 @@
         action: 'sendBulkEmail',
         candidate_ids: candidateIds,
         subject: subject,
-        message: message
+        message: message,
+        sender_name: localStorage.getItem('hp_name') || 'Nancy',
+        sender_email: localStorage.getItem('hp_notify_email') || localStorage.getItem('hp_email') || 'kangaisiva15@gmail.com'
       })
     })
     .then(res => res.json())

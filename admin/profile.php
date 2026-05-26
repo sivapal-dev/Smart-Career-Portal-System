@@ -12,6 +12,7 @@ include("load_db_data.php");
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css" />
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <style>
   /* Custom Tab Navigation Styles */
   .tabs-nav {
@@ -117,17 +118,26 @@ include("load_db_data.php");
         <div style="display: flex; flex-direction: column; gap: 20px;">
           <label class="field" style="display: block;">
             <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 8px;">Current Password</span>
-            <input type="password" id="currentPassword" required style="width: 100%;" placeholder="••••••••" />
+            <div style="position: relative; width: 100%;">
+              <input type="password" id="currentPassword" required style="width: 100%; padding-right: 44px;" placeholder="••••••••" />
+              <button type="button" class="btn-toggle-password" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 16px; cursor: pointer; color: var(--text-muted); outline: none; user-select: none;" tabindex="-1">👁️</button>
+            </div>
           </label>
 
           <label class="field" style="display: block;">
             <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 8px;">New Password</span>
-            <input type="password" id="newPassword" required style="width: 100%;" placeholder="••••••••" />
+            <div style="position: relative; width: 100%;">
+              <input type="password" id="newPassword" required style="width: 100%; padding-right: 44px;" placeholder="••••••••" />
+              <button type="button" class="btn-toggle-password" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 16px; cursor: pointer; color: var(--text-muted); outline: none; user-select: none;" tabindex="-1">👁️</button>
+            </div>
           </label>
 
           <label class="field" style="display: block;">
             <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 8px;">Confirm New Password</span>
-            <input type="password" id="confirmPassword" required style="width: 100%;" placeholder="••••••••" />
+            <div style="position: relative; width: 100%;">
+              <input type="password" id="confirmPassword" required style="width: 100%; padding-right: 44px;" placeholder="••••••••" />
+              <button type="button" class="btn-toggle-password" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 16px; cursor: pointer; color: var(--text-muted); outline: none; user-select: none;" tabindex="-1">👁️</button>
+            </div>
           </label>
         </div>
 
@@ -142,7 +152,7 @@ include("load_db_data.php");
 </main>
 
 <script src="js/data.js?v=1.3"></script>
-<script src="js/app.js?v=1.2"></script>
+<script src="js/app.js?v=1.4"></script>
 <script>
   requireAuth(); renderShell('profile');
 
@@ -192,7 +202,7 @@ include("load_db_data.php");
   });
 
   // ── Form 1 Submission: Account Details ──
-  document.getElementById('detailsForm').addEventListener('submit', (e) => {
+  document.getElementById('detailsForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const form = e.target;
     
@@ -205,16 +215,43 @@ include("load_db_data.php");
     const nameVal = profName.value.trim();
     const emailVal = profEmail.value.trim();
     const notifyEmailVal = document.getElementById('profNotifyEmail').value.trim();
+    const currentEmailVal = localStorage.getItem('hp_email') || 'by8labsai_Hr';
 
-    localStorage.setItem('hp_name', nameVal);
-    localStorage.setItem('hp_email', emailVal);
-    if (notifyEmailVal) localStorage.setItem('hp_notify_email', notifyEmailVal);
+    try {
+      const response = await fetch('auth_api.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update_profile',
+          current_email: currentEmailVal,
+          name: nameVal,
+          email: emailVal,
+          notify_email: notifyEmailVal
+        })
+      });
+      const res = await response.json();
+      if (res.success) {
+        // Successful DB update! Now update localStorage to keep UI in sync
+        localStorage.setItem('hp_name', nameVal);
+        localStorage.setItem('hp_email', emailVal);
+        localStorage.setItem('hp_notify_email', notifyEmailVal);
 
-    HP.toast('✓ Account details updated successfully!', 'success');
+        HP.toast('✓ Account details updated successfully! Redirecting...', 'success');
 
-    // Update real-time preview and sidebar shell layout
-    updateAvatarPreview(nameVal);
-    renderShell('profile');
+        // Update real-time preview and sidebar shell layout
+        updateAvatarPreview(nameVal);
+        renderShell('profile');
+
+        // Return to dashboard after a brief delay so they can read the toast message
+        setTimeout(() => {
+          location.href = 'dashboard.php';
+        }, 1200);
+      } else {
+        HP.toast('❌ ' + (res.message || 'Failed to update account details.'), 'error');
+      }
+    } catch (err) {
+      HP.toast('❌ Connection failed. Please try again.', 'error');
+    }
   });
 
   // Reset password field error borders on input
@@ -223,7 +260,7 @@ include("load_db_data.php");
   document.getElementById('confirmPassword').addEventListener('input', (e) => { e.target.style.borderColor = ''; });
 
   // ── Form 2 Submission: Password Security Settings ──
-  document.getElementById('securityForm').addEventListener('submit', (e) => {
+  document.getElementById('securityForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const form = e.target;
     
@@ -236,18 +273,26 @@ include("load_db_data.php");
     const enteredCurrent = document.getElementById('currentPassword').value;
     const enteredNew = document.getElementById('newPassword').value;
     const enteredConfirm = document.getElementById('confirmPassword').value;
+    const currentEmailVal = localStorage.getItem('hp_email') || 'by8labsai_Hr';
 
-    const storedPassword = localStorage.getItem('hp_password') || 'by8labs@123';
+    const letterReg = /[A-Za-z]/;
+    const numReg = /[0-9]/;
+    const specReg = /[^A-Za-z0-9]/;
 
-    // 1. If current password is wrong, show error message
-    if (enteredCurrent !== storedPassword) {
-      HP.toast('❌ Incorrect current password.', 'error');
-      document.getElementById('currentPassword').style.borderColor = 'var(--danger)';
-      document.getElementById('currentPassword').focus();
+    if (enteredNew.length < 8) {
+      HP.toast('❌ New password must be at least 8 characters long.', 'error');
+      document.getElementById('newPassword').style.borderColor = 'var(--danger)';
+      document.getElementById('newPassword').focus();
+      return;
+    }
+    if (!letterReg.test(enteredNew) || !numReg.test(enteredNew) || !specReg.test(enteredNew)) {
+      HP.toast('❌ New password must contain at least one letter, one number, and one special character.', 'error');
+      document.getElementById('newPassword').style.borderColor = 'var(--danger)';
+      document.getElementById('newPassword').focus();
       return;
     }
 
-    // 2. If new password and confirm password do not match, show validation alert
+    // 1. If new password and confirm password do not match, show validation alert
     if (enteredNew !== enteredConfirm) {
       HP.toast('❌ New passwords do not match.', 'error');
       document.getElementById('confirmPassword').style.borderColor = 'var(--danger)';
@@ -255,15 +300,38 @@ include("load_db_data.php");
       return;
     }
 
-    // 3. Show success message after password update and force re-login
-    localStorage.setItem('hp_password', enteredNew);
-    localStorage.removeItem('hp_auth'); // Log out user to verify new credentials
+    try {
+      const response = await fetch('auth_api.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'change_password',
+          email: currentEmailVal,
+          current_password: enteredCurrent,
+          new_password: enteredNew
+        })
+      });
+      const res = await response.json();
+      if (res.success) {
+        // Successful DB update! Force logout and clear auth
+        localStorage.setItem('hp_password', enteredNew);
+        localStorage.removeItem('hp_auth'); // Log out user to verify new credentials
 
-    HP.toast('✓ Password updated successfully! Redirecting...', 'success');
+        HP.toast('✓ Password updated successfully! Redirecting...', 'success');
 
-    setTimeout(() => {
-      location.href = 'index.php';
-    }, 1500);
+        setTimeout(() => {
+          location.href = 'index.php';
+        }, 1500);
+      } else {
+        HP.toast('❌ ' + (res.message || 'Incorrect current password.'), 'error');
+        if (res.message && res.message.includes('current password')) {
+          document.getElementById('currentPassword').style.borderColor = 'var(--danger)';
+          document.getElementById('currentPassword').focus();
+        }
+      }
+    } catch (err) {
+      HP.toast('❌ Connection failed. Please try again.', 'error');
+    }
   });
 </script>
 </body>

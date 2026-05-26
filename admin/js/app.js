@@ -13,6 +13,21 @@ window.toggleTheme = function toggleTheme(){
 
 document.addEventListener('click', e=>{
   if (e.target.closest('#themeToggle, .js-theme')) window.toggleTheme();
+  
+  // Password Visibility Toggle
+  if (e.target.classList.contains('btn-toggle-password')) {
+    const wrapper = e.target.parentElement;
+    const input = wrapper ? wrapper.querySelector('input') : null;
+    if (input) {
+      if (input.type === 'password') {
+        input.type = 'text';
+        e.target.textContent = '🙈';
+      } else {
+        input.type = 'password';
+        e.target.textContent = '👁️';
+      }
+    }
+  }
 });
 
 window.requireAuth = function requireAuth(){
@@ -20,8 +35,42 @@ window.requireAuth = function requireAuth(){
 }
 
 window.logout = function logout(){
-  localStorage.removeItem('hp_auth');
-  location.href = 'index.php';
+  const doLogout = () => {
+    localStorage.removeItem('hp_auth');
+    location.href = 'index.php';
+  };
+  
+  const showConfirm = () => {
+    Swal.fire({
+      title: 'Sign Out',
+      text: 'Are you sure you want to sign out of BY8LABS AI HR?',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Yes, Sign Out',
+      cancelButtonText: 'Cancel',
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#4b5563'
+    }).then((result) => {
+      if (result.isConfirmed) {
+        doLogout();
+      }
+    });
+  };
+
+  if (window.Swal) {
+    showConfirm();
+  } else {
+    // Dynamically load SweetAlert2 library
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/sweetalert2@11';
+    script.onload = showConfirm;
+    script.onerror = () => {
+      if (confirm('Are you sure you want to sign out?')) {
+        doLogout();
+      }
+    };
+    document.head.appendChild(script);
+  }
 }
 
 // Injected Toast Notification System

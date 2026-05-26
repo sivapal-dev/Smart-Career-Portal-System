@@ -126,4 +126,37 @@ if (mysqli_num_rows($check_job_id) == 0) {
     mysqli_query($conn, "ALTER TABLE `resume_details` ADD COLUMN `job_id` VARCHAR(50) DEFAULT NULL");
 }
 
+// 7. Ensure columns 'interview_date' and 'interview_time' exist in 'candidate_applications'
+$check_interview_date = mysqli_query($conn, "SHOW COLUMNS FROM `candidate_applications` LIKE 'interview_date'");
+if (mysqli_num_rows($check_interview_date) == 0) {
+    mysqli_query($conn, "ALTER TABLE `candidate_applications` ADD COLUMN `interview_date` DATE DEFAULT NULL");
+}
+
+$check_interview_time = mysqli_query($conn, "SHOW COLUMNS FROM `candidate_applications` LIKE 'interview_time'");
+if (mysqli_num_rows($check_interview_time) == 0) {
+    mysqli_query($conn, "ALTER TABLE `candidate_applications` ADD COLUMN `interview_time` TIME DEFAULT NULL");
+}
+
+// 8. Ensure 'users' table exists
+$table_users = "CREATE TABLE IF NOT EXISTS `users` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `name` VARCHAR(100) NOT NULL,
+    `email` VARCHAR(150) NOT NULL UNIQUE,
+    `notify_email` VARCHAR(150) DEFAULT NULL,
+    `password` VARCHAR(255) NOT NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+
+if (!mysqli_query($conn, $table_users)) {
+    die("Users Table Creation Failed: " . mysqli_error($conn));
+}
+
+// 9. Ensure default admin user exists
+$check_user = mysqli_query($conn, "SELECT id FROM `users` WHERE `email` = 'by8labsai_Hr'");
+if (mysqli_num_rows($check_user) == 0) {
+    $default_password_hash = password_hash('by8labs@123', PASSWORD_BCRYPT);
+    $insert_default = "INSERT INTO `users` (`name`, `email`, `notify_email`, `password`) VALUES ('Nancy', 'by8labsai_Hr', 'kangaisiva15@gmail.com', '$default_password_hash')";
+    mysqli_query($conn, $insert_default);
+}
+
 ?>

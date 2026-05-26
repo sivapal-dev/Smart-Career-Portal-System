@@ -12,6 +12,7 @@ include("load_db_data.php");
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css" />
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body>
 <div id="appShell"></div>
@@ -98,7 +99,7 @@ include("load_db_data.php");
   window.db_candidates = <?= json_encode($db_candidates) ?>;
 </script>
 <script src="js/data.js?v=1.3"></script>
-<script src="js/app.js"></script>
+<script src="js/app.js?v=1.4"></script>
 <script>
   requireAuth(); renderShell('dashboard');
   document.querySelector('.js-profile-greeting-name').textContent = (localStorage.getItem('hp_name') || 'Nancy').split(' ')[0];

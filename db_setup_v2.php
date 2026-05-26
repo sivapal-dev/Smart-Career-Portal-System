@@ -4,7 +4,7 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
 $results = [];
-$port_detected = 3306;
+$port_detected = 3307;
 
 // 1. Probing ports
 $conn_test = @mysqli_connect("localhost", "root", "", "", 3307);
@@ -65,6 +65,16 @@ if ($conn) {
         $results[] = "✅ Table <b>candidate_applications</b> verified (contains <b>" . $cand_count . "</b> candidate applications).";
     } else {
         $results[] = "❌ Table <b>candidate_applications</b> does not exist.";
+    }
+
+    // Check users table
+    $users_table_check = mysqli_query($conn, "SHOW TABLES LIKE 'users'");
+    if (mysqli_num_rows($users_table_check) > 0) {
+        $users_count_res = mysqli_query($conn, "SELECT COUNT(*) as total FROM users");
+        $users_count = mysqli_fetch_assoc($users_count_res)['total'];
+        $results[] = "✅ Table <b>users</b> verified (contains <b>" . $users_count . "</b> active administrators).";
+    } else {
+        $results[] = "❌ Table <b>users</b> does not exist.";
     }
 } else {
     $results[] = "❌ Failed to connect to MySQL database.";

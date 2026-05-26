@@ -108,7 +108,14 @@ switch ($action) {
             $cand_q = mysqli_query($conn, "SELECT name, email, job_title FROM candidate_applications WHERE id = $id");
             $cand = $cand_q ? mysqli_fetch_assoc($cand_q) : null;
             
-            $sql = "UPDATE candidate_applications SET status = '$status' WHERE id = $id";
+            $sql = "UPDATE candidate_applications SET status = '$status'";
+            if (isset($patch['interview_date']) && isset($patch['interview_time'])) {
+                $int_date = mysqli_real_escape_string($conn, $patch['interview_date']);
+                $int_time = mysqli_real_escape_string($conn, $patch['interview_time']);
+                $sql .= ", interview_date = '$int_date', interview_time = '$int_time'";
+            }
+            $sql .= " WHERE id = $id";
+
             if (mysqli_query($conn, $sql)) {
                 $email_sent = false;
                 $email_error = null;
@@ -117,8 +124,14 @@ switch ($action) {
                 
                 if ($send_email && $cand) {
                     include_once(__DIR__ . "/../config/mail_helper.php");
-                    $tpl = HP_GetStatusEmailTemplate($cand['name'], $cand['job_title'], $status);
-                    $mail_res = HP_SendEmail($cand['email'], $cand['name'], $tpl['subject'], $tpl['body']);
+                    $sender_name = isset($data['sender_name']) ? $data['sender_name'] : 'Nancy';
+                    $sender_email = isset($data['sender_email']) ? $data['sender_email'] : 'by8tech@gmail.com';
+                    
+                    $int_date = isset($patch['interview_date']) ? $patch['interview_date'] : null;
+                    $int_time = isset($patch['interview_time']) ? $patch['interview_time'] : null;
+                    
+                    $tpl = HP_GetStatusEmailTemplate($cand['name'], $cand['job_title'], $status, $sender_name, $int_date, $int_time);
+                    $mail_res = HP_SendEmail($cand['email'], $cand['name'], $tpl['subject'], $tpl['body'], true, $sender_email, $sender_name . ' · BY8LABS AI HR');
                     
                     $email_sent = $mail_res['success'];
                     if (!$mail_res['success']) {
@@ -251,7 +264,9 @@ switch ($action) {
                 </html>
                 ";
                 
-                $mail_res = HP_SendEmail($cand['email'], $cand['name'], $subject, $email_body);
+                $sender_name = isset($data['sender_name']) ? $data['sender_name'] : 'Nancy';
+                $sender_email = isset($data['sender_email']) ? $data['sender_email'] : 'kangaisiva15@gmail.com';
+                $mail_res = HP_SendEmail($cand['email'], $cand['name'], $subject, $email_body, true, $sender_email, $sender_name . ' · BY8LABS AI HR');
                 if ($mail_res['success']) {
                     $success_count++;
                 } else {

@@ -63,16 +63,16 @@
 
         <!-- Action Buttons -->
         <div style="display:flex; gap:14px; flex-wrap:wrap; justify-content:center;">
-          <a href="web.php" class="btn-back">
+          <a href="web/home.php" class="btn-back">
             🔄 &nbsp;Apply for Another Role
           </a>
-          <a href="web.php" class="btn-back" style="background: linear-gradient(135deg,#22c55e,#16a34a); box-shadow: 0 8px 24px rgba(34,197,94,0.35);">
+          <a href="web/home.php" class="btn-back" style="background: linear-gradient(135deg,#22c55e,#16a34a); box-shadow: 0 8px 24px rgba(34,197,94,0.35);">
             🏠 &nbsp;Back to Home
           </a>
         </div>
 
         <p class="form-footer" style="margin-top: 28px;">
-          Have questions? <a href="mailto:hr@example.com">hr@example.com</a>
+          Have questions? <a href="mailto:hr@by8labs.com">hr@by8labs.com</a>
         </p>
 
       </div>

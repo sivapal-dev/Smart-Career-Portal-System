@@ -44,8 +44,8 @@ if(isset($_POST['apply'])){
     $phone                 = trim($_POST['phone']);
     $job_title             = trim($_POST['job_title']);
     $experience            = trim($_POST['experience']);
-    $relevant_experience   = trim($_POST['relevant_experience']);
-    $current_company       = trim($_POST['current_company']);
+    $relevant_experience   = '';
+    $current_company       = '';
     $designation           = trim($_POST['designation']);
     $current_ctc           = trim($_POST['current_ctc']);
     $expected_ctc          = trim($_POST['expected_ctc']);
@@ -96,84 +96,97 @@ if(isset($_POST['apply'])){
 
         $file_name = $_FILES['resume_file']['name'];
         $temp_name = $_FILES['resume_file']['tmp_name'];
+        $file_size = $_FILES['resume_file']['size'];
 
-        $new_file_name = time() . "_" . $file_name;
+        if (empty($file_name)) {
+            $message = "❌ Please upload your resume to submit the application.";
+        } else {
+            // 3MB limit
+            $max_size = 3 * 1024 * 1024;
 
-        $folder = "uploads/" . $new_file_name;
+            if($file_size > $max_size){
+                $message = "❌ File size exceeds 3MB limit. Please upload a smaller file.";
+            } else {
 
-        /* MOVE FILE */
+            $new_file_name = time() . "_" . $file_name;
 
-        if(move_uploaded_file($temp_name, $folder)){
+            $folder = "uploads/" . $new_file_name;
 
-            $sql = "INSERT INTO candidate_applications(
+            /* MOVE FILE */
 
-            name,
-            email,
-            phone,
-            job_title,
-            experience,
-            relevant_experience,
-            current_company,
-            designation,
-            current_ctc,
-            expected_ctc,
-            notice_period,
-            last_working_day,
-            last_working_company,
-            current_location,
-            qualification,
-            graduation_year,
-            linkedin,
-            portfolio,
-            skills,
-            cover_letter,
-            upload_file,
-            status,
-            job_id
+            if(move_uploaded_file($temp_name, $folder)){
 
-            ) VALUES (
+                $sql = "INSERT INTO candidate_applications(
 
-            '$name',
-            '$email',
-            '$phone',
-            '$job_title',
-            '$experience',
-            '$relevant_experience',
-            '$current_company',
-            '$designation',
-            '$current_ctc',
-            '$expected_ctc',
-            '$notice_period',
-            '$last_working_day',
-            '$last_working_company',
-            '$current_location',
-            '$qualification',
-            '$graduation_year',
-            '$linkedin',
-            '$portfolio',
-            '$skills',
-            '$cover_letter',
-            '$new_file_name',
-            'Applied',
-            '$job_id'
+                name,
+                email,
+                phone,
+                job_title,
+                experience,
+                relevant_experience,
+                current_company,
+                designation,
+                current_ctc,
+                expected_ctc,
+                notice_period,
+                last_working_day,
+                last_working_company,
+                current_location,
+                qualification,
+                graduation_year,
+                linkedin,
+                portfolio,
+                skills,
+                cover_letter,
+                upload_file,
+                status,
+                job_id
 
-            )";
+                ) VALUES (
 
-            if(mysqli_query($conn,$sql)){
+                '$name',
+                '$email',
+                '$phone',
+                '$job_title',
+                '$experience',
+                '$relevant_experience',
+                '$current_company',
+                '$designation',
+                '$current_ctc',
+                '$expected_ctc',
+                '$notice_period',
+                '$last_working_day',
+                '$last_working_company',
+                '$current_location',
+                '$qualification',
+                '$graduation_year',
+                '$linkedin',
+                '$portfolio',
+                '$skills',
+                '$cover_letter',
+                '$new_file_name',
+                'Applied',
+                '$job_id'
 
-                header("Location: success.php");
-                exit;
+                )";
+
+                if(mysqli_query($conn,$sql)){
+
+                    header("Location: success.php");
+                    exit;
+
+                }else{
+
+                    $message = "Database Error : " . mysqli_error($conn);
+
+                }
 
             }else{
 
-                $message = "Database Error : " . mysqli_error($conn);
+                $message = "File Upload Failed";
 
             }
-
-        }else{
-
-            $message = "File Upload Failed";
-
+            }
         }
     }
 
@@ -185,6 +198,7 @@ if(isset($_POST['apply'])){
 <html>
 
 <head>
+    
 
 <title>BY8LABS AI Career Portal</title>
 
@@ -600,6 +614,18 @@ button[type="submit"]:active{
     }
 }
 
+/* Conditional required asterisk */
+label .required-star {
+    color: #ef4444;
+    margin-left: 3px;
+    font-weight: 700;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+label .required-star.visible {
+    opacity: 1;
+}
+
 </style>
 
 </head>
@@ -675,6 +701,7 @@ button[type="submit"]:active{
 
             </div>
 
+        
             <div class="grid">
 
                 <div class="form-group">
@@ -696,8 +723,10 @@ button[type="submit"]:active{
                     <input
                     type="text"
                     name="phone"
+                    id="phoneInput"
                     placeholder="9876543210"
                     pattern="[0-9]{10}"
+                    maxlength="10"
                     required>
 
                 </div>
@@ -745,32 +774,6 @@ button[type="submit"]:active{
 
                 <div class="form-group">
 
-                    <label>Relevant Experience</label>
-
-                    <input
-                    type="text"
-                    name="relevant_experience"
-                    placeholder="1 Year">
-
-                </div>
-
-            </div>
-
-            <div class="grid">
-
-                <div class="form-group">
-
-                    <label>Current Company</label>
-
-                    <input
-                    type="text"
-                    name="current_company"
-                    placeholder="ABC Technologies">
-
-                </div>
-
-                <div class="form-group">
-
                     <label>Designation</label>
 
                     <input
@@ -786,7 +789,7 @@ button[type="submit"]:active{
 
                 <div class="form-group">
 
-                    <label>Current CTC</label>
+                    <label>Current CTC<span class="required-star">*</span></label>
 
                     <input
                     type="text"
@@ -797,7 +800,7 @@ button[type="submit"]:active{
 
                 <div class="form-group">
 
-                    <label>Expected CTC</label>
+                    <label>Expected CTC<span class="required-star">*</span></label>
 
                     <input
                     type="text"
@@ -812,18 +815,21 @@ button[type="submit"]:active{
 
                 <div class="form-group">
 
-                    <label>Notice Period</label>
+                    <label>Notice Period<span class="required-star">*</span></label>
 
-                    <input
-                    type="text"
-                    name="notice_period"
-                    placeholder="30 Days">
+                    <select name="notice_period">
+                        <option value="">Select</option>
+                        <option value="Immediate">Immediate</option>
+                        <option value="15 Days">15 Days</option>
+                        <option value="30 Days">30 Days</option>
+                        <option value="60 Days">60 Days</option>
+                    </select>
 
                 </div>
 
                 <div class="form-group">
 
-                    <label>Last Working Day</label>
+                    <label>Last Working Day<span class="required-star">*</span></label>
 
                     <input
                     type="date"
@@ -835,7 +841,7 @@ button[type="submit"]:active{
 
             <div class="form-group">
 
-                <label>Last Working Company</label>
+                <label>Last Working Company<span class="required-star">*</span></label>
 
                 <input
                 type="text"
@@ -848,7 +854,7 @@ button[type="submit"]:active{
 
                 <div class="form-group">
 
-                    <label>Current Location</label>
+                    <label>Current Location<span class="required-star">*</span></label>
 
                     <input
                     type="text"
@@ -885,7 +891,7 @@ button[type="submit"]:active{
 
                 <div class="form-group">
 
-                    <label>Graduation Year</label>
+                    <label>Passout Year</label>
 
                     <input
                     type="text"
@@ -945,7 +951,7 @@ button[type="submit"]:active{
 
             </div>
 
-            <div class="upload-box">
+            <div class="upload-box" id="uploadBox">
 
                 <div class="upload-icon">
                     ↑
@@ -955,14 +961,18 @@ button[type="submit"]:active{
                     Upload Resume
                 </h3>
 
-                <p>
-                    PDF / DOC / DOCX Supported
+                <p id="uploadText">
+                    PDF / DOC / DOCX Supported (Max 3MB)
+                </p>
+
+                <p id="uploadError" style="color: #ef4444; font-size: 13px; font-weight: 600; margin-top: 8px; display: none;">
+                    ⚠️ Please upload your resume to submit the application.
                 </p>
 
                 <input
                 type="file"
                 name="resume_file"
-                required>
+                accept=".pdf,.doc,.docx">
 
             </div>
 
@@ -1001,18 +1011,70 @@ document.addEventListener('DOMContentLoaded', function() {
         e.stopPropagation();
     });
 
+    // Conditional required fields (depend on valid experience)
+    const conditionalFields = [
+        document.querySelector('[name="current_ctc"]'),
+        document.querySelector('[name="expected_ctc"]'),
+        document.querySelector('[name="notice_period"]'),
+        document.querySelector('[name="last_working_day"]'),
+        document.querySelector('[name="last_working_company"]'),
+        document.querySelector('[name="current_location"]')
+    ];
+    const requiredStars = document.querySelectorAll('.required-star');
+
+    function parseExp(str) {
+        if (!str) return 0;
+        var m = str.match(/([0-9]+(\.[0-9]+)?)/);
+        return m ? parseFloat(m[1]) : 0;
+    }
+
+    function toggleConditionalRequired() {
+        var expStr = expInput.value.trim();
+        var expVal = parseExp(expStr);
+        var isValid = expStr !== '' && expVal > 0;
+
+        conditionalFields.forEach(function(field) {
+            if (field) {
+                field.required = isValid;
+            }
+        });
+
+        requiredStars.forEach(function(star) {
+            if (isValid) {
+                star.classList.add('visible');
+            } else {
+                star.classList.remove('visible');
+            }
+        });
+    }
+
     // File change state updates
     fileInput.addEventListener('change', function() {
+        const errEl = document.getElementById('uploadError');
         if (fileInput.files.length > 0) {
+            var file = fileInput.files[0];
+            var maxSize = 3 * 1024 * 1024; // 3MB
+            if (file.size > maxSize) {
+                alert('File size exceeds 3MB limit. Please upload a smaller file.');
+                fileInput.value = '';
+                uploadBox.querySelector('h3').textContent = 'Upload Resume';
+                uploadBox.querySelector('#uploadText').textContent = 'PDF / DOC / DOCX Supported (Max 3MB)';
+                uploadBox.style.borderColor = '';
+                uploadBox.style.boxShadow = '';
+                if (errEl) errEl.style.display = 'none';
+                return;
+            }
             uploadBox.querySelector('h3').textContent = 'File Selected';
-            uploadBox.querySelector('p').textContent = '📄 ' + fileInput.files[0].name;
+            uploadBox.querySelector('#uploadText').textContent = '📄 ' + file.name;
             uploadBox.style.borderColor = 'var(--primary-blue)';
             uploadBox.style.boxShadow = 'var(--neon-glow-blue)';
+            if (errEl) errEl.style.display = 'none';
         } else {
             uploadBox.querySelector('h3').textContent = 'Upload Resume';
-            uploadBox.querySelector('p').textContent = 'PDF / DOC / DOCX Supported';
+            uploadBox.querySelector('#uploadText').textContent = 'PDF / DOC / DOCX Supported (Max 3MB)';
             uploadBox.style.borderColor = '';
             uploadBox.style.boxShadow = '';
+            if (errEl) errEl.style.display = 'none';
         }
     });
 
@@ -1043,11 +1105,53 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             expInput.setCustomValidity("");
         }
+
+        // Toggle conditional required fields
+        toggleConditionalRequired();
     }
 
     // Event listeners
     jobSelect.addEventListener('change', syncAndValidate);
     expInput.addEventListener('input', syncAndValidate);
+
+    // Real-time phone number constraint validation
+    const pInput = document.getElementById('phoneInput');
+    if (pInput) {
+        pInput.addEventListener('input', function() {
+            // Strip any non-digit characters in real-time
+            this.value = this.value.replace(/\D/g, '');
+            // Limit to max 10
+            if (this.value.length > 10) {
+                this.value = this.value.slice(0, 10);
+            }
+            // Check for exactly 10 digits
+            if (this.value.length > 0 && this.value.length !== 10) {
+                this.setCustomValidity("Please enter exactly 10 digits for your phone number.");
+            } else {
+                this.setCustomValidity("");
+            }
+        });
+    }
+
+    // Validate missing resume file on submit
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            if (!fileInput.files || fileInput.files.length === 0) {
+                e.preventDefault();
+                
+                // Show custom validation warning message directly inside the upload box
+                const errEl = document.getElementById('uploadError');
+                if (errEl) {
+                    errEl.style.display = 'block';
+                }
+                
+                uploadBox.style.borderColor = '#ef4444';
+                uploadBox.style.boxShadow = '0 0 0 3px rgba(239, 68, 68, 0.2)';
+                uploadBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return false;
+            }
+        });
+    }
 
     // Initial run to validate pre-filled values
     syncAndValidate();

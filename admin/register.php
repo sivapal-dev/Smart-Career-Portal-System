@@ -194,14 +194,20 @@
           <div style="display: flex; flex-direction: column; gap: 16px;">
             <label class="field" style="display: block;">
               <span>Password</span>
-              <input type="password" id="regPassword" required autocomplete="new-password" placeholder="••••••••" style="width: 100%;" />
+              <div style="position: relative; width: 100%;">
+                <input type="password" id="regPassword" required autocomplete="new-password" placeholder="••••••••" style="width: 100%; padding-right: 44px;" />
+                <button type="button" class="btn-toggle-password" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 16px; cursor: pointer; color: var(--text-muted); outline: none; user-select: none;" tabindex="-1">👁️</button>
+              </div>
               <!-- Strength Bar -->
               <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
               <div class="strength-label" id="strengthLabel">Enter a password</div>
             </label>
             <label class="field" style="display: block;">
               <span>Confirm Password</span>
-              <input type="password" id="regConfirmPassword" required autocomplete="new-password" placeholder="••••••••" style="width: 100%;" />
+              <div style="position: relative; width: 100%;">
+                <input type="password" id="regConfirmPassword" required autocomplete="new-password" placeholder="••••••••" style="width: 100%; padding-right: 44px;" />
+                <button type="button" class="btn-toggle-password" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 16px; cursor: pointer; color: var(--text-muted); outline: none; user-select: none;" tabindex="-1">👁️</button>
+              </div>
             </label>
           </div>
           <div style="display: flex; gap: 10px; margin-top: 28px;">
@@ -217,8 +223,8 @@
     </section>
   </main>
 
-<script src="js/data.js"></script>
-<script src="js/app.js?v=1.2"></script>
+<script src="js/data.js?v=1.3"></script>
+<script src="js/app.js?v=1.4"></script>
 <script>
   // ── Theme on load ────────────────────────────────────────────────────────
   (function(){
@@ -327,13 +333,20 @@
     strengthLabel.style.color   = lvl.color;
   });
 
-  document.getElementById('regForm3').addEventListener('submit', (e) => {
+  document.getElementById('regForm3').addEventListener('submit', async (e) => {
     e.preventDefault();
     const password = document.getElementById('regPassword').value;
     const confirm  = document.getElementById('regConfirmPassword').value;
 
-    if (!password || password.length < 6) {
-      window.HP.toast('Password must be at least 6 characters.', 'error'); return;
+    const letterReg = /[A-Za-z]/;
+    const numReg = /[0-9]/;
+    const specReg = /[^A-Za-z0-9]/;
+
+    if (!password || password.length < 8) {
+      window.HP.toast('❌ Password must be at least 8 characters long.', 'error'); return;
+    }
+    if (!letterReg.test(password) || !numReg.test(password) || !specReg.test(password)) {
+      window.HP.toast('❌ Password must contain at least one letter, one number, and one special character.', 'error'); return;
     }
     if (password !== confirm) {
       window.HP.toast('Passwords do not match.', 'error');
@@ -343,18 +356,50 @@
 
     regData.password = password;
 
-    // ── Save all credentials to localStorage ────────────────────────────
-    localStorage.setItem('hp_name',         regData.name);
-    localStorage.setItem('hp_email',        regData.username);
-    localStorage.setItem('hp_notify_email', regData.notifyEmail);
-    localStorage.setItem('hp_password',     regData.password);
-    localStorage.removeItem('hp_auth'); // Don't auto-login; force sign in
+    const btn = document.getElementById('btnCreateAccount');
+    const originalText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Registering...';
 
-    window.HP.toast('✅ Account created! Redirecting to sign in...', 'success');
+    try {
+      const response = await fetch('auth_api.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'register',
+          name: regData.name,
+          username: regData.username,
+          notifyEmail: regData.notifyEmail,
+          password: regData.password
+        })
+      });
+      const res = await response.json();
+      btn.disabled = false;
+      btn.textContent = originalText;
 
-    setTimeout(() => {
-      location.href = 'index.php';
-    }, 1600);
+      if (res.success) {
+        // Clear local storage auth to force fresh sign in
+        localStorage.removeItem('hp_auth');
+        
+        // Optionally save details for helper/hint in index.php
+        localStorage.setItem('hp_name', regData.name);
+        localStorage.setItem('hp_email', regData.username);
+        localStorage.setItem('hp_notify_email', regData.notifyEmail);
+        localStorage.setItem('hp_password', regData.password);
+
+        window.HP.toast('✅ Account created! Redirecting to sign in...', 'success');
+
+        setTimeout(() => {
+          location.href = 'index.php';
+        }, 1600);
+      } else {
+        window.HP.toast('❌ ' + (res.message || 'Registration failed.'), 'error');
+      }
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = originalText;
+      window.HP.toast('❌ Connection failed. Please try again.', 'error');
+    }
   });
 
   // Clear error borders on confirm input

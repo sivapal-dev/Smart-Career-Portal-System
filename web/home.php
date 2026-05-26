@@ -109,6 +109,7 @@ while($d_row = mysqli_fetch_assoc($depts_result)) {
       --accent-color:   #3b82f6;
       --accent-color-hover: #1e40af;
       --filter-btn-bg:  #f3f4f6;
+      --filter-btn-hover-bg: #e2e8f0;
       --shadow-sm:      0 10px 25px rgba(0,0,0,0.04);
       --input-bg:       #f9fafb;
     }
@@ -122,6 +123,7 @@ while($d_row = mysqli_fetch_assoc($depts_result)) {
       --accent-color:   #3b82f6;
       --accent-color-hover: #2563eb;
       --filter-btn-bg:  rgba(255, 255, 255, 0.05);
+      --filter-btn-hover-bg: rgba(255, 255, 255, 0.1);
       --shadow-sm:      0 10px 25px rgba(0,0,0,0.35);
       --input-bg:       rgba(20, 20, 20, 0.6);
     }
@@ -199,7 +201,11 @@ while($d_row = mysqli_fetch_assoc($depts_result)) {
       font-weight:500;
     }
 
-    .filter-btn:hover,
+    .filter-btn:hover{
+      background: var(--filter-btn-hover-bg);
+      color: var(--text-main);
+    }
+    
     .filter-btn.active{
       background: var(--accent-color);
       color:#ffffff;
@@ -343,6 +349,33 @@ while($d_row = mysqli_fetch_assoc($depts_result)) {
       margin-bottom:18px;
     }
 
+    .job-desc{
+      color: var(--text-muted);
+      font-size:14px;
+      line-height:1.7;
+      margin-bottom:18px;
+    }
+
+    .job-desc p{
+      margin-bottom:8px;
+    }
+
+    .job-desc h1, .job-desc h2, .job-desc h3{
+      color: var(--text-main);
+      font-size:16px;
+      margin-bottom:6px;
+    }
+
+    .job-desc ul, .job-desc ol{
+      padding-left:20px;
+      margin-bottom:8px;
+    }
+
+    .job-desc a{
+      color: var(--accent-color);
+      text-decoration:underline;
+    }
+
     .job-info{
       display:flex;
       flex-wrap:wrap;
@@ -387,6 +420,234 @@ while($d_row = mysqli_fetch_assoc($depts_result)) {
 
     .apply-btn:hover{
       transform:translateY(-2px);
+    }
+
+    .details-btn{
+      display: inline-block;
+      border: 1px solid var(--accent-color);
+      color: var(--accent-color);
+      background: transparent;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: 0.3s;
+      margin-bottom: 18px;
+    }
+
+    .details-btn:hover{
+      background: var(--accent-color);
+      color: #ffffff;
+      transform: translateY(-2px);
+    }
+
+    /* Skills Tags */
+    .skills-row{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-bottom:18px;
+    }
+
+    .skill-tag{
+      display:inline-block;
+      background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(59,130,246,0.04));
+      color: var(--accent-color);
+      font-size:12px;
+      font-weight:600;
+      padding:5px 12px;
+      border-radius:8px;
+      border: 1px solid rgba(59,130,246,0.15);
+    }
+
+    .skills-label{
+      font-size:12px;
+      font-weight:600;
+      color: var(--text-muted);
+      margin-bottom:8px;
+    }
+
+    /* Modal Overlay */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Modal Container */
+    .modal-container {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      max-width: 1000px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+      box-shadow: var(--shadow-sm);
+      transform: scale(0.95) translateY(10px);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-overlay.active .modal-container {
+      transform: scale(1) translateY(0);
+    }
+
+    /* Close Button */
+    .modal-close {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: var(--filter-btn-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.3s;
+      z-index: 10;
+    }
+
+    .modal-close:hover {
+      background: #ef4444;
+      color: #ffffff;
+      border-color: #ef4444;
+      transform: rotate(90deg);
+    }
+
+    /* Modal Layout */
+    .modal-layout {
+      display: flex;
+      gap: 30px;
+      padding: 40px;
+      align-items: flex-start;
+    }
+
+    .modal-main {
+      flex: 2;
+      min-width: 0;
+    }
+
+    .modal-sidebar {
+      flex: 1;
+      background: var(--filter-btn-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 25px;
+      position: sticky;
+      top: 0;
+    }
+
+    .modal-main h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 25px;
+      line-height: 1.3;
+    }
+
+    .modal-section-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 15px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--card-border);
+    }
+
+    /* Info List inside Modal Sidebar */
+    .modal-info-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .modal-info-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .modal-info-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .modal-info-value {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    .modal-skills-section {
+      margin-bottom: 20px;
+    }
+
+    .modal-apply-btn {
+      display: block;
+      width: 100%;
+      background: var(--accent-color);
+      color: #ffffff;
+      border: none;
+      padding: 12px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 14px;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .modal-apply-btn:hover {
+      background: var(--accent-color-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(59, 130, 246, 0.2);
+    }
+
+    @media (max-width: 768px) {
+      .modal-layout {
+        flex-direction: column;
+        padding: 30px 20px;
+      }
+      .modal-sidebar {
+        width: 100%;
+        position: static;
+      }
+      .modal-container {
+        max-height: 95vh;
+      }
     }
 
     @media(max-width:992px){
@@ -639,7 +900,7 @@ while($d_row = mysqli_fetch_assoc($depts_result)) {
             </div>
 
             <div class="search-box">
-              <input type="text" name="search" placeholder="Search jobs..." value="<?= htmlspecialchars($search) ?>">
+              <input type="text" name="search" id="jobSearchInput" placeholder="Search skills or positions..." value="<?= htmlspecialchars($search) ?>">
 
               <select name="dept" onchange="this.form.submit()">
                 <option value="All Departments">All Departments</option>
@@ -647,8 +908,6 @@ while($d_row = mysqli_fetch_assoc($depts_result)) {
                   <option value="<?= htmlspecialchars($d) ?>" <?= $dept === $d ? 'selected' : '' ?>><?= htmlspecialchars($d) ?></option>
                 <?php endforeach; ?>
               </select>
-
-              <button type="submit" class="search-btn">Search</button>
             </div>
           </div>
 
@@ -665,13 +924,67 @@ while($d_row = mysqli_fetch_assoc($depts_result)) {
                 <div class="job-card">
                   <span class="badge"><?= $badge ?></span>
                   <h2><?= htmlspecialchars($job['title']) ?></h2>
-                  <p><?= htmlspecialchars($job['description']) ?></p>
+                  <div class="job-desc">
+                    <?php
+                      // Strip all HTML tags and show only the first 250 characters
+                      $plain_desc = strip_tags($job['description']);
+                      if (mb_strlen($plain_desc) > 250) {
+                          $plain_desc = mb_substr($plain_desc, 0, 250) . '...';
+                      }
+                      echo htmlspecialchars($plain_desc);
+                    ?>
+                  </div>
+                  
+                  <!-- Fallback URL to job-details.php with dynamic pop style overlay on click -->
+                  <a href="job-details.php?id=<?= urlencode($job['id']) ?>" class="details-btn" onclick="openJobModal(this, event)">View Details</a>
+
+                  <!-- Hidden Full Details for Modal Populate -->
+                  <div class="hidden-job-details" style="display:none;">
+                    <div class="full-title"><?= htmlspecialchars($job['title']) ?></div>
+                    <div class="full-badge"><?= $badge ?></div>
+                    <div class="full-description"><?= $job['description'] ?></div>
+                    <div class="full-location"><?= htmlspecialchars($job['location']) ?></div>
+                    <div class="full-type"><?= htmlspecialchars($job['type']) ?></div>
+                    <div class="full-notice"><?= htmlspecialchars($job['notice'] === 'Immediate' ? 'Immediate Join' : $job['notice'] . ' Notice') ?></div>
+                    <div class="full-ctc"><?= htmlspecialchars($job['ctc']) ?></div>
+                    <div class="full-skills">
+                      <?php if (!empty($job['skills'])): ?>
+                        <?php 
+                          $skills_arr = array_map('trim', explode(',', $job['skills']));
+                          foreach($skills_arr as $skill): 
+                            if($skill !== ''):
+                        ?>
+                          <span class="skill-tag"><?= htmlspecialchars($skill) ?></span>
+                        <?php 
+                            endif;
+                          endforeach; 
+                        ?>
+                      <?php endif; ?>
+                    </div>
+                    <div class="full-apply-url">../form.php?job_id=<?= urlencode($job['id']) ?></div>
+                  </div>
 
                   <div class="job-info">
                     <span>📍 <?= htmlspecialchars($job['location']) ?></span>
                     <span>💼 <?= htmlspecialchars($job['type']) ?></span>
                     <span>🕒 <?= htmlspecialchars($job['notice'] === 'Immediate' ? 'Immediate Join' : $job['notice'] . ' Notice') ?></span>
                   </div>
+
+                  <?php if (!empty($job['skills'])): ?>
+                  <div class="skills-label">Required Skills</div>
+                  <div class="skills-row">
+                    <?php 
+                      $skills_arr = array_map('trim', explode(',', $job['skills']));
+                      foreach($skills_arr as $skill): 
+                        if($skill !== ''):
+                    ?>
+                      <span class="skill-tag"><?= htmlspecialchars($skill) ?></span>
+                    <?php 
+                        endif;
+                      endforeach; 
+                    ?>
+                  </div>
+                  <?php endif; ?>
 
                   <div class="job-footer">
                     <div class="salary"><?= htmlspecialchars($job['ctc']) ?></div>
@@ -691,6 +1004,62 @@ while($d_row = mysqli_fetch_assoc($depts_result)) {
       </div> <!-- Close career-wrapper -->
     </form>
   </div> <!-- Close container -->
+
+  <!-- Modern Job Details Modal Popup -->
+  <div id="jobDetailsModal" class="modal-overlay">
+    <div class="modal-container">
+      <button type="button" class="modal-close" onclick="closeJobModal()">&times;</button>
+      
+      <div class="modal-layout">
+        <!-- Main Panel (Left) -->
+        <div class="modal-main">
+          <span id="modalBadge" class="badge">ENTRY LEVEL</span>
+          <h1 id="modalTitle">Job Title</h1>
+          
+          <h2 class="modal-section-title">Job Description</h2>
+          <div id="modalDescription" class="job-desc">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+        
+        <!-- Sidebar Panel (Right) -->
+        <div class="modal-sidebar">
+          <h2 class="modal-section-title">Job Details</h2>
+          
+          <div class="modal-info-list">
+            <div class="modal-info-item">
+              <div class="modal-info-label">📍 Location</div>
+              <div id="modalLocation" class="modal-info-value">Remote</div>
+            </div>
+
+            <div class="modal-info-item">
+              <div class="modal-info-label">💼 Job Type</div>
+              <div id="modalType" class="modal-info-value">Full-Time</div>
+            </div>
+
+            <div class="modal-info-item">
+              <div class="modal-info-label">🕒 Notice Period</div>
+              <div id="modalNotice" class="modal-info-value">Immediate Join</div>
+            </div>
+
+            <div class="modal-info-item">
+              <div class="modal-info-label">💰 Salary / CTC</div>
+              <div id="modalCtc" class="modal-info-value">Negotiable</div>
+            </div>
+          </div>
+
+          <div id="modalSkillsSection" class="modal-skills-section">
+            <div class="modal-info-label" style="margin-bottom: 10px;">Required Skills</div>
+            <div id="modalSkillsRow" class="skills-row">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+          <a id="modalApplyBtn" href="#" class="modal-apply-btn">Apply Now</a>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
     function setCategory(cat) {
@@ -717,6 +1086,141 @@ while($d_row = mysqli_fetch_assoc($depts_result)) {
       html.setAttribute('data-theme', next);
       localStorage.setItem('theme', next);
       updateStatusLabel(next);
+    });
+
+    /* --- Job Details Pop Modal --- */
+    function openJobModal(element, event) {
+      if (event) {
+        event.preventDefault(); // Intercept normal link redirection
+      }
+      
+      const card = element.closest('.job-card');
+      if (!card) return;
+      
+      const hidden = card.querySelector('.hidden-job-details');
+      if (!hidden) return;
+      
+      const title = hidden.querySelector('.full-title').innerHTML;
+      const badge = hidden.querySelector('.full-badge').innerHTML;
+      const description = hidden.querySelector('.full-description').innerHTML;
+      const location = hidden.querySelector('.full-location').innerHTML;
+      const type = hidden.querySelector('.full-type').innerHTML;
+      const notice = hidden.querySelector('.full-notice').innerHTML;
+      const ctc = hidden.querySelector('.full-ctc').innerHTML;
+      const skills = hidden.querySelector('.full-skills').innerHTML;
+      const applyUrl = hidden.querySelector('.full-apply-url').textContent;
+      
+      document.getElementById('modalTitle').innerHTML = title;
+      document.getElementById('modalBadge').innerHTML = badge;
+      document.getElementById('modalDescription').innerHTML = description;
+      document.getElementById('modalLocation').innerHTML = location;
+      document.getElementById('modalType').innerHTML = type;
+      document.getElementById('modalNotice').innerHTML = notice;
+      document.getElementById('modalCtc').innerHTML = ctc;
+      
+      const skillsRow = document.getElementById('modalSkillsRow');
+      const skillsSection = document.getElementById('modalSkillsSection');
+      if (skills.trim() === '') {
+        skillsSection.style.display = 'none';
+        skillsRow.innerHTML = '';
+      } else {
+        skillsSection.style.display = 'block';
+        skillsRow.innerHTML = skills;
+      }
+      
+      document.getElementById('modalApplyBtn').setAttribute('href', applyUrl);
+      
+      const modal = document.getElementById('jobDetailsModal');
+      modal.classList.add('active');
+      document.body.style.overflow = 'hidden'; // Lock background scrolling
+    }
+
+    function closeJobModal() {
+      const modal = document.getElementById('jobDetailsModal');
+      modal.classList.remove('active');
+      document.body.style.overflow = ''; // Unlock background scrolling
+    }
+
+    // Close modal on click outside of container
+    window.addEventListener('click', (event) => {
+      const modal = document.getElementById('jobDetailsModal');
+      if (event.target === modal) {
+        closeJobModal();
+      }
+    });
+
+    // Close modal on Escape key
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        closeJobModal();
+      }
+    });
+
+    // Auto-search logic (live filtering based on skills and position/title)
+    document.addEventListener('DOMContentLoaded', () => {
+      const searchInput = document.getElementById('jobSearchInput');
+      if (searchInput) {
+        // Prevent form submission when pressing Enter in the search input
+        searchInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+          }
+        });
+
+        const filterJobs = () => {
+          const query = searchInput.value.toLowerCase().trim();
+          const cards = document.querySelectorAll('.job-card');
+          let visibleCount = 0;
+
+          cards.forEach(card => {
+            // Get job title (position)
+            const titleEl = card.querySelector('h2');
+            const title = titleEl ? titleEl.textContent.toLowerCase() : '';
+
+            // Get skills
+            const skillsTags = card.querySelectorAll('.skill-tag');
+            const skills = Array.from(skillsTags).map(tag => tag.textContent.toLowerCase()).join(' ');
+
+            // Check if matches skills or position/title
+            const matches = title.includes(query) || skills.includes(query);
+
+            if (matches) {
+              card.style.display = '';
+              visibleCount++;
+            } else {
+              card.style.display = 'none';
+            }
+          });
+
+          // Show/hide empty state message
+          let noJobsMsg = document.getElementById('noJobsMatchMessage');
+          if (visibleCount === 0) {
+            if (!noJobsMsg) {
+              const listContainer = document.querySelector('.job-list');
+              noJobsMsg = document.createElement('div');
+              noJobsMsg.id = 'noJobsMatchMessage';
+              noJobsMsg.style.textAlign = 'center';
+              noJobsMsg.style.padding = '50px 0';
+              noJobsMsg.style.color = 'var(--text-muted)';
+              noJobsMsg.style.width = '100%';
+              noJobsMsg.innerHTML = '<p>No open positions match your search query.</p>';
+              listContainer.appendChild(noJobsMsg);
+            } else {
+              noJobsMsg.style.display = '';
+            }
+          } else {
+            if (noJobsMsg) {
+              noJobsMsg.style.display = 'none';
+            }
+          }
+        };
+
+        searchInput.addEventListener('input', filterJobs);
+        // Run once on load to filter if there's prefilled search text from PHP
+        if (searchInput.value) {
+          filterJobs();
+        }
+      }
     });
   </script>
 </body>

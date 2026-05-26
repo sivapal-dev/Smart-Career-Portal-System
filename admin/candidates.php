@@ -197,11 +197,26 @@ include("load_db_data.php");
   window.db_candidates = <?= json_encode($db_candidates) ?>;
 </script>
 <script src="js/data.js?v=1.3"></script>
-<script src="js/app.js?v=1.1"></script>
+<script src="js/app.js?v=1.4"></script>
 <script>
   requireAuth(); renderShell('candidates');
 
   const $ = id => document.getElementById(id);
+
+  function format12HrTime(timeStr) {
+    if (!timeStr) return '';
+    const parts = timeStr.split(':');
+    const hoursStr = parts[0];
+    const minutesStr = parts[1];
+    let hours = parseInt(hoursStr, 10);
+    const minutes = minutesStr;
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12; // Hour '0' should be '12'
+    const formattedHours = hours;
+    return `${formattedHours}:${minutes} ${ampm}`;
+  }
+  window.format12HrTime = format12HrTime;
 
   // Declare DOM elements explicitly to avoid implicit global failures on strict browsers
   const cSearch = $('cSearch');
@@ -567,6 +582,17 @@ include("load_db_data.php");
           <div><span>Current CTC</span><b>${c.cctc} LPA</b></div>
           <div><span>Expected CTC</span><b>${c.ectc} LPA</b></div>
           <div><span>Notice</span><b>${c.notice}</b></div>
+          ${c.interview_date && c.interview_time ? `
+            <div style="grid-column: span 2; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.15); border-radius: 12px; padding: 12px 14px; margin-top: 6px; display: flex; align-items: center; justify-content: space-between; border-left: 4px solid var(--accent-color);">
+              <div>
+                <span style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">📅 Scheduled Interview</span>
+                <div style="font-size: 14px; font-weight: 700; color: var(--text-primary); margin-top: 4px;">
+                  ${new Date(c.interview_date).toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'})} at ${format12HrTime(c.interview_time)}
+                </div>
+              </div>
+              <span style="font-size: 20px;">🗓️</span>
+            </div>
+          ` : ''}
         </div>
         
         <div style="margin-top: 10px;">
@@ -584,9 +610,13 @@ include("load_db_data.php");
         <div>
           <h4>Application status</h4>
           <div class="status-row" style="margin-top: 8px;">
-            ${['Applied','Shortlisted','Interview','Offer','Hired','Rejected'].map(s=>`
-              <button class="status-pick ${c.status===s?'on':''}" onclick="setStatus('${c.id}','${s}')">${s}</button>
-            `).join('')}
+            ${['Applied','Shortlisted','Interview','Offer','Hired','Rejected'].map(s=>{
+              const flow = ['Applied', 'Shortlisted', 'Interview', 'Offer', 'Hired'];
+              const curIdx = flow.indexOf(c.status);
+              const stepIdx = flow.indexOf(s);
+              const isDisabled = (c.status === 'Rejected' && s !== 'Rejected') || (curIdx !== -1 && stepIdx !== -1 && stepIdx < curIdx);
+              return `<button class="status-pick ${c.status===s?'on':''}" ${isDisabled?'disabled':''} onclick="setStatus('${c.id}','${s}')">${s}</button>`;
+            }).join('')}
           </div>
         </div>
       </div>
@@ -611,9 +641,198 @@ include("load_db_data.php");
     }
   });
 
-  function setStatus(id, s){
+  function setStatus(id, s, prevDate = null, prevHour = null, prevMinute = null, prevAmpm = null){
     const c = HP.getCandidates().find(x=>x.id===id);
     if (!c) return;
+
+    if (s === 'Interview') {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+      // Hours options: 1 to 12
+      const hoursOptions = Array.from({length: 12}, (_, i) => {
+        const val = i + 1;
+        const isSelected = (prevHour !== null && parseInt(prevHour, 10) === val) ? 'selected' : '';
+        return `<option value="${val}" ${isSelected}>${val}</option>`;
+      }).join('');
+      // Minutes options: 00 to 59
+      const minutesOptions = Array.from({length: 60}, (_, i) => {
+        const val = i < 10 ? '0' + i : String(i);
+        const isSelected = (prevMinute !== null && String(prevMinute) === val) ? 'selected' : '';
+        return `<option value="${val}" ${isSelected}>${val}</option>`;
+      }).join('');
+
+      // AM/PM options selection
+      const amSelected = (prevAmpm === 'AM') ? 'selected' : '';
+      const pmSelected = (prevAmpm === 'PM' || (!prevAmpm && true)) ? 'selected' : '';
+
+      Swal.fire({
+        title: 'Schedule Interview',
+        html: `
+          <div style="text-align: left; display: flex; flex-direction: column; gap: 14px; margin-top: 15px;">
+            <p class="muted" style="font-size: 13px; line-height: 1.5; color: var(--text-muted);">Please specify the date and time to schedule the interview with <strong>${c.name}</strong>. An email notification will be dispatched dynamically with these details.</p>
+            
+            <label style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--text-muted);">Interview Date *</label>
+            <input type="date" id="swalInterviewDate" class="swal2-input" style="margin: 0; width: 100%; border-radius: 10px; background: var(--input-bg); border-color: var(--panel-border); color: var(--text-primary);" required min="${tomorrowStr}" value="${prevDate || ''}" />
+            <span id="dateInputError" style="color: #ef4444; font-size: 12px; font-weight: 500; display: none; margin-top: 4px;">⚠️ Date must be tomorrow or a future date only.</span>
+            
+            <label style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--text-muted);">Interview Time (12-Hour AM/PM) *</label>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <select id="swalHour" class="swal2-input" style="margin: 0; flex: 1; border-radius: 10px; background: var(--input-bg); border-color: var(--panel-border); color: var(--text-primary); font-size: 14px; height: 45px; padding: 0 10px;">
+                ${hoursOptions}
+              </select>
+              <span style="font-weight: 700; font-size: 18px; color: var(--text-muted);">:</span>
+              <select id="swalMinute" class="swal2-input" style="margin: 0; flex: 1; border-radius: 10px; background: var(--input-bg); border-color: var(--panel-border); color: var(--text-primary); font-size: 14px; height: 45px; padding: 0 10px;">
+                ${minutesOptions}
+              </select>
+              <select id="swalAmpm" class="swal2-input" style="margin: 0; width: 85px; border-radius: 10px; background: var(--input-bg); border-color: var(--panel-border); color: var(--text-primary); font-size: 14px; height: 45px; padding: 0 10px;">
+                <option value="AM" ${amSelected}>AM</option>
+                <option value="PM" ${pmSelected}>PM</option>
+              </select>
+            </div>
+          </div>
+        `,
+        icon: 'info',
+        showCancelButton: true,
+        confirmButtonText: '📅 Schedule & Send Email',
+        cancelButtonText: 'Cancel',
+        confirmButtonColor: '#4F46E5',
+        cancelButtonColor: '#ef4444',
+        didOpen: () => {
+          const dateInput = document.getElementById('swalInterviewDate');
+          const errSpan = document.getElementById('dateInputError');
+          
+          const validateInstantly = () => {
+            const date = dateInput.value;
+            if (!date) {
+              dateInput.style.borderColor = '';
+              dateInput.style.boxShadow = '';
+              errSpan.style.display = 'none';
+              return;
+            }
+            
+            const tomorrowVal = new Date();
+            tomorrowVal.setDate(tomorrowVal.getDate() + 1);
+            tomorrowVal.setHours(0,0,0,0);
+            
+            const selectedDateVal = new Date(date);
+            selectedDateVal.setHours(0,0,0,0);
+            
+            if (isNaN(selectedDateVal.getTime()) || selectedDateVal < tomorrowVal) {
+              dateInput.style.borderColor = '#ef4444';
+              dateInput.style.boxShadow = '0 0 0 3px rgba(239, 68, 68, 0.2)';
+              errSpan.style.display = 'block';
+            } else {
+              dateInput.style.borderColor = '#22c55e';
+              dateInput.style.boxShadow = '0 0 0 3px rgba(34, 197, 94, 0.2)';
+              errSpan.style.display = 'none';
+            }
+          };
+          
+          dateInput.addEventListener('input', validateInstantly);
+          dateInput.addEventListener('change', validateInstantly);
+
+          if (dateInput.value) {
+            validateInstantly();
+          }
+        },
+        preConfirm: () => {
+          const date = document.getElementById('swalInterviewDate').value;
+          
+          const hour = document.getElementById('swalHour').value;
+          const minute = document.getElementById('swalMinute').value;
+          const ampm = document.getElementById('swalAmpm').value;
+          
+          if (!date) {
+            Swal.showValidationMessage('Please select a date for the interview');
+            return false;
+          }
+          
+          // Strict manual entry date validation
+          const tomorrow = new Date();
+          tomorrow.setDate(tomorrow.getDate() + 1);
+          tomorrow.setHours(0,0,0,0);
+          
+          const selectedDate = new Date(date);
+          selectedDate.setHours(0,0,0,0);
+          
+          if (selectedDate < tomorrow) {
+            Swal.showValidationMessage('Interviews must be scheduled for tomorrow or a future date only');
+            return false;
+          }
+          
+          // Convert to 24-hour HH:MM format for database storage consistency
+          let hr = parseInt(hour, 10);
+          if (ampm === 'PM' && hr < 12) hr += 12;
+          if (ampm === 'AM' && hr === 12) hr = 0;
+          const formattedHr = hr < 10 ? '0' + hr : hr;
+          const time = `${formattedHr}:${minute}:00`;
+          
+          return { date, time, hour, minute, ampm };
+        }
+      }).then((result) => {
+        if (result.isConfirmed) {
+          const { date, time, hour, minute, ampm } = result.value;
+          
+          // Format date and time elegantly for the confirmation report
+          const formattedDate = new Date(date).toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'});
+          
+          // Convert 24hr string to 12hr AM/PM for preview
+          const formattedTime = format12HrTime(time);
+
+          Swal.fire({
+            title: 'Confirm Interview Details',
+            html: `
+              <div style="text-align: left; padding: 10px 0; line-height: 1.6;">
+                <p style="margin-bottom: 16px; color: var(--text-muted); font-size: 13.5px;">Please review the interview schedule report below before finalizing the booking and dispatching the candidate email notification.</p>
+                
+                <div style="background: var(--panel-bg-hover); border: 1px solid var(--panel-border); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px;">
+                  <div>
+                    <span style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: block;">👤 Candidate</span>
+                    <strong style="font-size: 15px; color: var(--text-primary);">${c.name}</strong>
+                  </div>
+                  
+                  <div>
+                    <span style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: block;">✉️ Candidate Email</span>
+                    <span style="font-size: 14px; color: var(--text-primary);">${c.email}</span>
+                  </div>
+                  
+                  <div style="border-top: 1px dashed var(--panel-border); padding-top: 12px; display: flex; gap: 20px;">
+                    <div style="flex: 1;">
+                      <span style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: block;">📅 Date</span>
+                      <strong style="font-size: 14px; color: #1e3a8a; font-weight: 700;">${formattedDate}</strong>
+                    </div>
+                    <div style="flex: 1;">
+                      <span style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: block;">🕒 Time</span>
+                      <strong style="font-size: 14px; color: #1e3a8a; font-weight: 700;">${formattedTime}</strong>
+                    </div>
+                  </div>
+                </div>
+                
+                <p style="margin-top: 16px; font-size: 12px; color: var(--text-muted); text-align: center;">💡 <em>Confirming will save these details to the database and send the SMTP email invite.</em></p>
+              </div>
+            `,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: '🚀 Yes, Confirm & Send',
+            cancelButtonText: '← Back to Edit',
+            confirmButtonColor: '#22c55e',
+            cancelButtonColor: '#4b5563',
+            allowOutsideClick: false,
+            allowEscapeKey: false
+          }).then((confirmResult) => {
+            if (confirmResult.isConfirmed) {
+              performStatusUpdate(id, s, true, c.name, date, time);
+            } else {
+              // Re-launch picker modal for seamless edit loop on cancel/close
+              setStatus(id, s, date, hour, minute, ampm);
+            }
+          });
+        }
+      });
+      return;
+    }
 
     Swal.fire({
       title: 'Update Candidate Status',
@@ -636,7 +855,7 @@ include("load_db_data.php");
     });
   }
 
-  function performStatusUpdate(id, s, sendEmail, name) {
+  function performStatusUpdate(id, s, sendEmail, name, interviewDate = null, interviewTime = null) {
     Swal.fire({
       title: 'Updating Status...',
       html: sendEmail ? 'Sending email notification via SMTP...' : 'Updating database record...',
@@ -646,7 +865,13 @@ include("load_db_data.php");
       }
     });
 
-    HP.updateCandidate(id, {status: s}, sendEmail)
+    const patch = { status: s };
+    if (interviewDate && interviewTime) {
+      patch.interview_date = interviewDate;
+      patch.interview_time = interviewTime;
+    }
+
+    HP.updateCandidate(id, patch, sendEmail)
       .then(res => {
         Swal.close();
         if (res.success) {

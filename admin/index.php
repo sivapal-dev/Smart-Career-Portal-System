@@ -44,7 +44,10 @@
         </label>
         <label class="field">
           <span>Password</span>
-          <input type="password" id="password" value="by8labs@123" autocomplete="current-password" required />
+          <div style="position: relative; width: 100%;">
+            <input type="password" id="password" value="by8labs@123" autocomplete="current-password" required style="width: 100%; padding-right: 44px;" />
+            <button type="button" class="btn-toggle-password" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 16px; cursor: pointer; color: var(--text-muted); outline: none; user-select: none;" tabindex="-1">👁️</button>
+          </div>
         </label>
         <div class="row-between">
           <label class="check"><input type="checkbox" checked /> <span>Remember this device</span></label>
@@ -53,6 +56,14 @@
         <button type="submit" class="btn btn-primary btn-block">Enter dashboard →</button>
         <p class="err" id="loginErr" hidden>Invalid credentials. Try by8labsai_Hr / by8labs@123.</p>
       </form>
+
+      <div id="demoCredentialsCard" style="margin-top: 20px; padding: 12px 16px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.15); border-radius: 12px; font-size: 13px; text-align: center; color: var(--text-muted); display: none; flex-direction: column; gap: 4px; line-height: 1.5; transition: 0.3s;">
+        <div>🔑 <strong>Demo Access Credentials:</strong></div>
+        <div style="font-family: monospace; font-size: 13.5px; color: var(--text-main); font-weight: 600;">
+          <span id="hintEmail">by8labsai_Hr</span> / <span id="hintPassword">by8labs@123</span>
+        </div>
+      </div>
+
       <p style="text-align: center; font-size: 12.5px; color: var(--text-muted); margin-top: 20px;">
         New here? <a href="register.php" class="link">Create an admin account</a>
       </p>
@@ -97,11 +108,17 @@
         <form id="recoveryForm3" class="form">
           <label class="field" style="display: block; margin-bottom: 16px;">
             <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 8px;">New Password</span>
-            <input type="password" id="recoveryNewPass" required style="width: 100%;" placeholder="••••••••" />
+            <div style="position: relative; width: 100%;">
+              <input type="password" id="recoveryNewPass" required style="width: 100%; padding-right: 44px;" placeholder="••••••••" />
+              <button type="button" class="btn-toggle-password" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 16px; cursor: pointer; color: var(--text-muted); outline: none; user-select: none;" tabindex="-1">👁️</button>
+            </div>
           </label>
           <label class="field" style="display: block; margin-bottom: 20px;">
             <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 8px;">Confirm New Password</span>
-            <input type="password" id="recoveryConfPass" required style="width: 100%;" placeholder="••••••••" />
+            <div style="position: relative; width: 100%;">
+              <input type="password" id="recoveryConfPass" required style="width: 100%; padding-right: 44px;" placeholder="••••••••" />
+              <button type="button" class="btn-toggle-password" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 16px; cursor: pointer; color: var(--text-muted); outline: none; user-select: none;" tabindex="-1">👁️</button>
+            </div>
           </label>
           <button type="submit" class="btn btn-primary btn-block" id="btnResetPassword">Update Password</button>
         </form>
@@ -109,8 +126,8 @@
     </div>
   </div>
 
-<script src="js/data.js"></script>
-<script src="js/app.js?v=1.2"></script>
+<script src="js/data.js?v=1.3"></script>
+<script src="js/app.js?v=1.4"></script>
 <script>
   // Dynamically populate fields with stored or default credentials on load
   const storedEmail = localStorage.getItem('hp_email') || 'by8labsai_Hr';
@@ -118,21 +135,55 @@
   
   document.getElementById('email').value = storedEmail;
   document.getElementById('password').value = storedPassword;
-  document.getElementById('loginErr').innerHTML = `Invalid credentials. Try <strong>${storedEmail}</strong> / <strong>${storedPassword}</strong>.`;
+  document.getElementById('email').placeholder = storedEmail;
+  document.getElementById('password').placeholder = storedPassword;
+  
+  // Security guard: Only display demo credentials card if they are the default ones
+  const isDefaultCredentials = (storedEmail === 'by8labsai_Hr' && storedPassword === 'by8labs@123');
+  const demoCard = document.getElementById('demoCredentialsCard');
+  if (isDefaultCredentials) {
+    demoCard.style.display = 'flex';
+    document.getElementById('hintEmail').textContent = storedEmail;
+    document.getElementById('hintPassword').textContent = storedPassword;
+    document.getElementById('loginErr').innerHTML = `Invalid credentials. Try <strong>${storedEmail}</strong> / <strong>${storedPassword}</strong>.`;
+  } else {
+    demoCard.style.display = 'none';
+    document.getElementById('loginErr').innerHTML = `Invalid credentials. Please verify your email and password.`;
+  }
 
-  document.getElementById('loginForm').addEventListener('submit', (e) => {
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const u = document.getElementById('email').value.trim();
     const p = document.getElementById('password').value;
     
-    const activeEmail = localStorage.getItem('hp_email') || 'by8labsai_Hr';
-    const activePassword = localStorage.getItem('hp_password') || 'by8labs@123';
-    
-    if (u === activeEmail && p === activePassword) {
-      localStorage.setItem('hp_auth', '1');
-      location.href = 'dashboard.php';
-    } else {
-      document.getElementById('loginErr').hidden = false;
+    const errEl = document.getElementById('loginErr');
+    errEl.hidden = true;
+
+    try {
+      const response = await fetch('auth_api.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'login', username: u, password: p })
+      });
+      const res = await response.json();
+      if (res.success) {
+        // Authenticated! Update localStorage with database values to keep layout compatibility
+        localStorage.setItem('hp_auth', '1');
+        localStorage.setItem('hp_name', res.user.name);
+        localStorage.setItem('hp_email', res.user.email);
+        localStorage.setItem('hp_notify_email', res.user.notify_email);
+        
+        // Also save plain password in localStorage so theme/demo credentials card doesn't show default warn
+        localStorage.setItem('hp_password', p);
+        
+        location.href = 'dashboard.php';
+      } else {
+        errEl.innerHTML = res.message || 'Invalid credentials.';
+        errEl.hidden = false;
+      }
+    } catch (err) {
+      errEl.innerHTML = 'Network connection failed. Please try again.';
+      errEl.hidden = false;
     }
   });
 
@@ -184,24 +235,11 @@
     }
   }
 
-  // State 1 Form Submit (Send verification code — only to registered email)
+  // State 1 Form Submit (Send verification code — only to registered email in database)
   document.getElementById('recoveryForm1').addEventListener('submit', async (e) => {
     e.preventDefault();
     const emailInput = document.getElementById('recoveryEmail').value.trim();
     if (!emailInput) return;
-
-    // ── Registered Notification Email Guard ─────────────────────────────────
-    // Only the saved notification email (set in Profile Settings) is accepted.
-    const registeredNotifyEmail = localStorage.getItem('hp_notify_email') || '';
-    if (!registeredNotifyEmail) {
-      window.HP.toast('⚠️ No notification email set. Please add one in Profile Settings first.', 'error');
-      return;
-    }
-    if (emailInput !== registeredNotifyEmail) {
-      window.HP.toast('⚠️ This email does not match your registered notification email.', 'error');
-      return;
-    }
-    // ─────────────────────────────────────────────────────────────────────────
 
     const btn = document.getElementById('btnRequestCode');
     const originalText = btn.textContent;
@@ -257,6 +295,19 @@
       return;
     }
 
+    const letterReg = /[A-Za-z]/;
+    const numReg = /[0-9]/;
+    const specReg = /[^A-Za-z0-9]/;
+
+    if (newPass.length < 8) {
+      window.HP.toast('❌ Password must be at least 8 characters long.', 'error');
+      return;
+    }
+    if (!letterReg.test(newPass) || !numReg.test(newPass) || !specReg.test(newPass)) {
+      window.HP.toast('❌ Password must contain at least one letter, one number, and one special character.', 'error');
+      return;
+    }
+
     if (newPass !== confPass) {
       window.HP.toast('New passwords do not match.', 'error');
       return;
@@ -267,8 +318,8 @@
     btn.disabled = true;
     btn.textContent = 'Updating...';
 
-    // Call API to complete change (sends success notification email & clears session)
-    const res = await recoveryApiCall({ action: 'confirm_change' });
+    // Call API to complete change (sends success notification email, updates DB, & clears session)
+    const res = await recoveryApiCall({ action: 'confirm_change', new_password: newPass });
 
     btn.disabled = false;
     btn.textContent = originalText;

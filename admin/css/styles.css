@@ -1475,6 +1475,12 @@ table.data td:nth-child(2) {
   box-shadow: 0 2px 8px rgba(168, 85, 247, 0.25);
 }
 
+.status-pick:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .modal {
   position: fixed;
   inset: 0;

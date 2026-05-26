@@ -4,6 +4,7 @@ header('Content-Type: application/json; charset=utf-8');
 session_start();
 
 require_once __DIR__ . '/../config/mail_helper.php';
+require_once __DIR__ . '/../config/db_config.php';
 
 // Parse incoming request
 $rawPayload = file_get_contents('php://input');
@@ -267,6 +268,14 @@ switch ($action) {
             exit;
         }
 
+        // Verify notification email exists in users table
+        $esc_email = mysqli_real_escape_string($conn, $email);
+        $check_email = mysqli_query($conn, "SELECT id FROM users WHERE notify_email = '$esc_email'");
+        if (!$check_email || mysqli_num_rows($check_email) == 0) {
+            echo json_encode(['success' => false, 'message' => 'This email is not registered as a notification recovery address.']);
+            exit;
+        }
+
         // Generate a cryptographically secure-like random 6-digit number
         $code = strval(rand(100000, 999999));
         
@@ -306,9 +315,28 @@ switch ($action) {
     case 'confirm_change':
         $email = isset($_SESSION['reset_email']) ? $_SESSION['reset_email'] : '';
         $verified = isset($_SESSION['reset_verified']) ? $_SESSION['reset_verified'] : false;
+        $new_password = isset($data['new_password']) ? $data['new_password'] : '';
 
         if (empty($email) || !$verified) {
             echo json_encode(['success' => false, 'message' => 'Unauthorized password change request. Please verify your email first.']);
+            exit;
+        }
+
+        if (empty($new_password) || strlen($new_password) < 8 || 
+            !preg_match('/[A-Za-z]/', $new_password) || 
+            !preg_match('/[0-9]/', $new_password) || 
+            !preg_match('/[^A-Za-z0-9]/', $new_password)) {
+            echo json_encode(['success' => false, 'message' => 'New password is too weak. It must be at least 8 characters long and contain at least one letter, one number, and one special character.']);
+            exit;
+        }
+
+        // Hash and update the password in database securely
+        $hashed_new = password_hash($new_password, PASSWORD_BCRYPT);
+        $esc_email = mysqli_real_escape_string($conn, $email);
+        $update = mysqli_query($conn, "UPDATE users SET password = '$hashed_new' WHERE notify_email = '$esc_email'");
+
+        if (!$update) {
+            echo json_encode(['success' => false, 'message' => 'Failed to update database: ' . mysqli_error($conn)]);
             exit;
         }
 

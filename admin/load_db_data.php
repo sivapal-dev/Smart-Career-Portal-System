@@ -41,7 +41,9 @@ if ($cands_res) {
             'skills' => $skills_arr,
             'summary' => !empty($row['cover_letter']) ? $row['cover_letter'] : "No cover letter provided.",
             'appliedAt' => strtotime($row['created_at']) * 1000, // JS timestamp in milliseconds
-            'uploadFile' => !empty($row['upload_file']) ? $row['upload_file'] : ''
+            'uploadFile' => !empty($row['upload_file']) ? $row['upload_file'] : '',
+            'interview_date' => !empty($row['interview_date']) ? $row['interview_date'] : null,
+            'interview_time' => !empty($row['interview_time']) ? $row['interview_time'] : null
         ];
     }
 }

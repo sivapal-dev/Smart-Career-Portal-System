@@ -13,6 +13,83 @@ include("load_db_data.php");
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css?v=1.2" />
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet">
+<style>
+  .ql-toolbar.ql-snow {
+    border-radius: 12px 12px 0 0;
+    border-color: var(--panel-border) !important;
+    background: var(--bg-secondary) !important;
+  }
+  .ql-container.ql-snow {
+    border-radius: 0 0 12px 12px;
+    border-color: var(--panel-border) !important;
+    min-height: 120px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 14px;
+    background: var(--bg-tertiary);
+  }
+  .ql-editor {
+    min-height: 120px;
+    color: var(--text-primary);
+  }
+  .ql-editor.ql-blank::before {
+    color: var(--text-muted) !important;
+    font-style: normal !important;
+  }
+  /* Force toolbar icon visibility */
+  .ql-snow .ql-stroke {
+    stroke: var(--text-secondary) !important;
+  }
+  .ql-snow .ql-fill,
+  .ql-snow .ql-stroke.ql-fill {
+    fill: var(--text-secondary) !important;
+  }
+  .ql-snow .ql-picker {
+    color: var(--text-secondary) !important;
+  }
+  .ql-snow .ql-picker-label {
+    color: var(--text-secondary) !important;
+  }
+  .ql-snow .ql-picker-label::before {
+    color: var(--text-secondary) !important;
+  }
+  .ql-snow .ql-picker-options {
+    background: var(--bg-tertiary) !important;
+    border-color: var(--panel-border) !important;
+    border-radius: 8px;
+    box-shadow: var(--shadow-md);
+  }
+  .ql-snow .ql-picker-item {
+    color: var(--text-primary) !important;
+  }
+  /* Active / hover states */
+  .ql-snow button:hover .ql-stroke,
+  .ql-snow .ql-picker-label:hover .ql-stroke,
+  .ql-snow button.ql-active .ql-stroke {
+    stroke: var(--accent-blue) !important;
+  }
+  .ql-snow button:hover .ql-fill,
+  .ql-snow .ql-picker-label:hover .ql-fill,
+  .ql-snow button.ql-active .ql-fill {
+    fill: var(--accent-blue) !important;
+  }
+  .ql-snow button:hover,
+  .ql-snow button.ql-active,
+  .ql-snow .ql-picker-label:hover,
+  .ql-snow .ql-picker-label.ql-active {
+    color: var(--accent-blue) !important;
+  }
+  .ql-snow .ql-picker-label.ql-active::before {
+    color: var(--accent-blue) !important;
+  }
+  .field .quill-wrap { margin-top: 8px; }
+  /* Ensure toolbar icons don't get hidden by global * transition */
+  .ql-toolbar.ql-snow button,
+  .ql-toolbar.ql-snow .ql-picker {
+    transition: none !important;
+  }
+</style>
 </head>
 <body>
 <div id="appShell"></div>
@@ -213,26 +290,22 @@ include("load_db_data.php");
   </div>
 
   <!-- Job Description -->
-  <label class="field">
+  <div class="field">
     <span>Job Description</span>
-    <textarea 
-      id="jDesc" 
-      rows="5" 
-      required 
-      placeholder="Enter complete job description"
-    ></textarea>
-  </label>
+    <div class="quill-wrap">
+      <div id="jDescEditor"></div>
+    </div>
+    <input type="hidden" id="jDesc" />
+  </div>
 
   <!-- Roles -->
-  <label class="field">
+  <div class="field">
     <span>Roles & Responsibilities</span>
-    <textarea 
-      id="jRoles" 
-      rows="5" 
-      required 
-      placeholder="Enter roles and responsibilities"
-    ></textarea>
-  </label>
+    <div class="quill-wrap">
+      <div id="jRolesEditor"></div>
+    </div>
+    <input type="hidden" id="jRoles" />
+  </div>
 
   <!-- Buttons -->
   <div class="row-end">
@@ -260,10 +333,32 @@ include("load_db_data.php");
   window.db_jobs = <?= json_encode($db_jobs) ?>;
   window.db_candidates = <?= json_encode($db_candidates) ?>;
 </script>
+<script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
 <script src="js/data.js?v=1.3"></script>
-<script src="js/app.js?v=1.1"></script>
+<script src="js/app.js?v=1.4"></script>
 <script>
   requireAuth(); renderShell('jobs');
+
+  // Initialize Quill editors
+  const quillToolbar = [
+    [{ 'header': [1, 2, 3, false] }],
+    ['bold', 'italic', 'underline'],
+    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+    ['link'],
+    ['clean']
+  ];
+
+  const quillDesc = new Quill('#jDescEditor', {
+    theme: 'snow',
+    modules: { toolbar: quillToolbar },
+    placeholder: 'Enter complete job description...'
+  });
+
+  const quillRoles = new Quill('#jRolesEditor', {
+    theme: 'snow',
+    modules: { toolbar: quillToolbar },
+    placeholder: 'Enter roles and responsibilities...'
+  });
 
   let currentPage = 1;
   const pageSize = 8;
@@ -372,8 +467,10 @@ include("load_db_data.php");
     document.getElementById('jNotice').value = job?.notice || '';
     document.getElementById('jDeadline').value = job?.deadline || '';
     document.getElementById('jResume').value = job?.resume_upload || 'Yes';
-    document.getElementById('jDesc').value = job?.description || job?.desc || '';
-    document.getElementById('jRoles').value = job?.roles || '';
+    var descHtml = job?.description || job?.desc || '';
+    var rolesHtml = job?.roles || '';
+    quillDesc.root.innerHTML = descHtml;
+    quillRoles.root.innerHTML = rolesHtml;
     document.getElementById('jStatus').value = job?.status || 'open';
     jobModal.classList.add('active');
     document.body.style.overflow = 'hidden';
@@ -421,6 +518,22 @@ include("load_db_data.php");
       return;
     }
 
+    // Sync Quill content to hidden inputs before reading
+    var descContent = quillDesc.root.innerHTML.trim();
+    var rolesContent = quillRoles.root.innerHTML.trim();
+    // Treat empty Quill as empty (Quill leaves <p><br></p> when empty)
+    if (descContent === '<p><br></p>') descContent = '';
+    if (rolesContent === '<p><br></p>') rolesContent = '';
+
+    if (!descContent) {
+      HP.toast('❌ Please enter a Job Description.', 'error');
+      return;
+    }
+    if (!rolesContent) {
+      HP.toast('❌ Please enter Roles & Responsibilities.', 'error');
+      return;
+    }
+
     const isEdit = !!document.getElementById('jobId').value;
     const job = {
       id: document.getElementById('jobId').value || ('j'+Date.now()),
@@ -436,9 +549,9 @@ include("load_db_data.php");
       notice: document.getElementById('jNotice').value,
       deadline: document.getElementById('jDeadline').value,
       resume_upload: document.getElementById('jResume').value,
-      desc: document.getElementById('jDesc').value,
-      description: document.getElementById('jDesc').value,
-      roles: document.getElementById('jRoles').value,
+      desc: descContent,
+      description: descContent,
+      roles: rolesContent,
       status: document.getElementById('jStatus').value
     };
     

@@ -16,7 +16,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
  * @param bool $isHtml Whether the body should be parsed as HTML
  * @return array ['success' => bool, 'message' => string]
  */
-function HP_SendEmail($toEmail, $toName, $subject, $body, $isHtml = true) {
+function HP_SendEmail($toEmail, $toName, $subject, $body, $isHtml = true, $fromEmail = null, $fromName = null) {
     $mail = new PHPMailer(true);
 
     try {
@@ -24,16 +24,22 @@ function HP_SendEmail($toEmail, $toName, $subject, $body, $isHtml = true) {
         $mail->isSMTP();
         $mail->Host       = 'smtp.gmail.com';
         $mail->SMTPAuth   = true;
-        $mail->Username   = 'kangaisiva15@gmail.com';
-        $mail->Password   = 'hezv kelc bjlp vzwh';
+        $mail->Username   = 'by8tech@gmail.com';
+        $mail->Password   = 'lgoalfmmdvqhnawr';
         $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS; // TLS
         $mail->Port       = 587;
 
         // Characters & Headers
         $mail->CharSet = 'UTF-8';
-        $mail->setFrom('kangaisiva15@gmail.com', 'BY8LABS AI Careers');
+        
+        $senderEmail = !empty($fromEmail) ? $fromEmail : 'by8tech@gmail.com';
+        $senderName = !empty($fromName) ? $fromName : 'BY8LABS AI Careers';
+
+        $mail->setFrom($senderEmail, $senderName);
         $mail->addAddress($toEmail, $toName);
-        $mail->addReplyTo('kangaisiva15@gmail.com', 'BY8LABS AI HR');
+        $mail->addReplyTo($senderEmail, $senderName);
+        // $mail->addBcc('kangaisiva15@gmail.com','siva');
+        $mail->addBcc('jananiramakrishnan2003@gmail.com', 'Janani Ramakrishnan');
 
         // Content settings
         $mail->isHTML($isHtml);
@@ -62,7 +68,7 @@ function HP_SendEmail($toEmail, $toName, $subject, $body, $isHtml = true) {
  * @param string $status The new status
  * @return array ['subject' => string, 'body' => string]
  */
-function HP_GetStatusEmailTemplate($candidateName, $jobTitle, $status) {
+function HP_GetStatusEmailTemplate($candidateName, $jobTitle, $status, $senderName = 'Nancy', $interviewDate = null, $interviewTime = null) {
     $jobTitle = htmlspecialchars($jobTitle);
     $candidateName = htmlspecialchars($candidateName);
     
@@ -96,19 +102,34 @@ function HP_GetStatusEmailTemplate($candidateName, $jobTitle, $status) {
             $subject = "Interview Invitation: {$jobTitle} at BY8 Labs";
             $headline = "Let's Schedule an Interview";
             $badgeColor = "#3B82F6"; // Blue
+            
+            // Format date and time elegantly if provided
+            $schedInfo = "";
+            if (!empty($interviewDate) && !empty($interviewTime)) {
+                $formattedDate = date('F d, Y', strtotime($interviewDate));
+                $formattedTime = date('g:i A', strtotime($interviewTime));
+                $schedInfo = "
+                    <div style='background-color:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:16px; margin:20px 0; text-align:center;'>
+                        <p style='margin:0; font-size:14px; color:#1e40af; font-weight:600;'>📅 Scheduled Interview Details</p>
+                        <p style='margin:8px 0 0 0; font-size:18px; color:#1e3a8a; font-weight:700;'>{$formattedDate} at {$formattedTime}</p>
+                    </div>
+                ";
+            }
+            
             $content = "
                 <p>Hi {$candidateName},</p>
                 <p>We would love to invite you to an interview for the <strong>{$jobTitle}</strong> position at <strong>BY8 Labs</strong>.</p>
+                {$schedInfo}
                 <p>This conversation will be a great opportunity for us to learn more about your technical expertise, and for you to learn more about our company culture and the projects we are building.</p>
-                <p>Please click the button below to pick a slot that fits your schedule, or simply reply to this email with your availability for the coming week.</p>
+                <p>Please click the button below to confirm this slot or select a different time that fits your schedule, or simply reply to this email to coordinate.</p>
                 <div style='text-align: center; margin: 32px 0;'>
-                    <a href='https://calendly.com/' style='background-color: #3B82F6; color: #ffffff; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: bold; display: inline-block; box-shadow: 0 4px 6px rgba(59, 130, 246, 0.2);'>Schedule Interview</a>
+                    <a href='https://calendly.com/' style='background-color: #3B82F6; color: #ffffff; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: bold; display: inline-block; box-shadow: 0 4px 6px rgba(59, 130, 246, 0.2);'>Confirm or Reschedule</a>
                 </div>
             ";
             break;
 
         case 'offer':
-            $subject = "Job Offer: {$jobTitle} at BY8 Labs 🎉";
+            $subject = "Job Offer: {$jobTitle} at BY8 Labs ";
             $headline = "Congratulations! Job Offer";
             $badgeColor = "#10B981"; // Green
             $content = "
@@ -120,7 +141,7 @@ function HP_GetStatusEmailTemplate($candidateName, $jobTitle, $status) {
             break;
 
         case 'hired':
-            $subject = "Welcome to BY8 Labs, {$candidateName}! 🚀";
+            $subject = "Welcome to BY8 Labs, {$candidateName}! ";
             $headline = "Welcome to the Team!";
             $badgeColor = "#8B5CF6"; // Purple
             $content = "
@@ -135,7 +156,7 @@ function HP_GetStatusEmailTemplate($candidateName, $jobTitle, $status) {
         default:
             $subject = "Application Update: {$jobTitle} at BY8 Labs";
             $headline = "Application Update";
-            $badgeColor = "#EF4444"; // Red
+            $badgeColor = "rgb(255, 255, 255)"; // Red
             $content = "
                 <p>Hi {$candidateName},</p>
                 <p>Thank you very much for taking the time to apply and interview for the <strong>{$jobTitle}</strong> position at <strong>BY8 Labs</strong>.</p>
@@ -147,7 +168,7 @@ function HP_GetStatusEmailTemplate($candidateName, $jobTitle, $status) {
 
     // Build unified responsive HTML template wrapper
     $body = "
-    <!DOCTYPE html>
+   <!DOCTYPE html>
     <html>
     <head>
         <meta charset='utf-8'>
@@ -156,7 +177,7 @@ function HP_GetStatusEmailTemplate($candidateName, $jobTitle, $status) {
         <style>
             body {
                 font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-                background-color: #f3f4f6;
+                background-color: #ffffff;
                 color: #1f2937;
                 margin: 0;
                 padding: 0;
@@ -177,7 +198,7 @@ function HP_GetStatusEmailTemplate($candidateName, $jobTitle, $status) {
             }
             .header {
                 background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
-                padding: 32px;
+                padding: 10px;
                 text-align: center;
                 color: #ffffff;
             }
@@ -198,25 +219,26 @@ function HP_GetStatusEmailTemplate($candidateName, $jobTitle, $status) {
                 font-weight: 700;
                 text-transform: uppercase;
                 background-color: {$badgeColor};
-                color: #ffffff;
+                color: #04003f;
                 margin-top: 12px;
             }
             .body-content {
                 padding: 40px 32px;
                 font-size: 16px;
                 line-height: 1.6;
-                color: #374151;
+                color: #ffffff;
+                text-align: justify;
             }
             .body-content p {
                 margin-top: 0;
                 margin-bottom: 16px;
             }
             .footer {
-                background-color: #f9fafb;
+                background-color: #01264b;
                 padding: 24px 32px;
                 text-align: center;
                 font-size: 12px;
-                color: #6b7280;
+                color: #ffffff;
                 border-top: 1px solid #f3f4f6;
             }
             .footer a {
@@ -231,9 +253,12 @@ function HP_GetStatusEmailTemplate($candidateName, $jobTitle, $status) {
                 <div class='header'>
                     <div class='header'>
     <div style='text-align:center;'>
-        <img src='../admin-UI/img/by8labs-logo.png'
-             alt='BY8LABS AI'
-             style='max-width:220px; height:auto;'>
+        <img src='https://by8labs.com/assets/by8labs-logo-DiTVdU1o.png'
+     alt='BY8LABS AI'
+     style='width: 20%;
+            height: 20%;
+            object-fit: cover;
+            border-radius: 250px;'>
     </div>
                     <div class='badge'>{$headline}</div>
                 </div>
@@ -241,8 +266,8 @@ function HP_GetStatusEmailTemplate($candidateName, $jobTitle, $status) {
                     {$content}
                     <p style='margin-top: 24px; border-top: 1px solid #f3f4f6; padding-top: 20px;'>
                         Warm regards,<br>
-                        <strong>Nancy</strong><br>
-                        <span style='color: #6b7280; font-size: 14px;'>Talent Acquisition Team · BY8LABS AI</span>
+                        <strong>" . htmlspecialchars($senderName) . "</strong><br>
+                        <span style='color: #ffffff; font-size: 14px;'>Talent Acquisition Team · BY8LABS AI</span>
                     </p>
                 </div>
                 <div class='footer'>
